@@ -9,6 +9,7 @@ import {
     shuffle,
     getWordsFromBoard,
     scoreWord,
+    scoreFunBonuses,
     getAlphabet,
     TILE_DISTRIBUTIONS,
     validatePlacement,
@@ -28,7 +29,7 @@ export function createEngine(dict, { random = Math.random } = {}) {
     let gameState = null;
 
     // Initialize game state
-    function createInitialGameState(playerCount = 4, language = 'english') {
+    function createInitialGameState(playerCount = 4, language = 'english', { funMode = false, friendlyRules = false } = {}) {
         const state = {
             board: createBoard(),
             tileBag: createTileBag(language, random),
@@ -36,6 +37,8 @@ export function createEngine(dict, { random = Math.random } = {}) {
             currentPlayer: 1,
             playerCount: playerCount,
             language: language,
+            funMode: Boolean(funMode),
+            friendlyRules: Boolean(friendlyRules),
             dictionaries: dict.getSelection(),
             consecutivePasses: 0,
             gameOver: false,
@@ -240,9 +243,10 @@ export function createEngine(dict, { random = Math.random } = {}) {
         gameState.message = `${player.playerName} passed their turn`;
         gameState.messageType = 'info';
 
-        // Check if game should end (all players passed consecutively)
-        if (gameState.consecutivePasses >= gameState.playerCount) {
-            debug(`[Pass] Game ending - all ${gameState.playerCount} players passed consecutively`);
+        // Check if game should end: standard 6 consecutive passes in friendlyRules, else all players once
+        const passLimit = gameState.friendlyRules ? Math.max(6, gameState.playerCount * 2) : gameState.playerCount;
+        if (gameState.consecutivePasses >= passLimit) {
+            debug(`[Pass] Game ending - ${gameState.consecutivePasses} consecutive passes (limit ${passLimit})`);
             endGame();
             return { success: true, gameOver: true };
         }
@@ -326,7 +330,7 @@ export function createEngine(dict, { random = Math.random } = {}) {
         gameState.messageType = 'success';
     }
 
-    function handlePlayWord(playerId) {
+    function handlePlayWord(playerId, { allowInvalid = false } = {}) {
         const player = gameState[`player${playerId}`];
 
         if (!player) {
@@ -387,8 +391,22 @@ export function createEngine(dict, { random = Math.random } = {}) {
 
         // Check dictionary
         const invalidWords = newWords.filter(wordObj => !dict.has(wordObj.word));
+        const agreedOverride = invalidWords.length > 0 && gameState.friendlyRules && allowInvalid === true;
 
-        if (invalidWords.length > 0) {
+        if (invalidWords.length > 0 && !agreedOverride) {
+            const names = invalidWords.map(w => w.word.toUpperCase());
+            if (gameState.friendlyRules) {
+                gameState.message = `Not in dictionary: ${names.join(', ')} (fix tiles or allow by agreement)`;
+                gameState.messageType = 'error';
+                return {
+                    success: false,
+                    error: `Not in dictionary: ${names.join(', ')}`,
+                    code: 'not-in-dictionary',
+                    invalidWords: names,
+                    canAllow: true,
+                };
+            }
+
             gameState.message = `Invalid word(s): ${invalidWords.map(w => w.word).join(', ')}`;
             gameState.messageType = 'error';
 
@@ -435,7 +453,7 @@ export function createEngine(dict, { random = Math.random } = {}) {
             return {
                 word: wordObj.word,
                 score,
-                definition: definition || 'Definition not available'
+                definition: definition || (agreedOverride && !dict.has(wordObj.word) ? 'Allowed by agreement' : 'Definition not available')
             };
         });
 
@@ -443,14 +461,22 @@ export function createEngine(dict, { random = Math.random } = {}) {
         const bingoBonus = newTiles.length === RACK_SIZE ? BINGO_BONUS : 0;
         totalScore += bingoBonus;
 
+        // Optional Beach Fun bonuses (Šumnik +5/+15, Poletna beseda / Beach word +10)
+        const funBonuses = gameState.funMode ? scoreFunBonuses(gameState.board, newWords, newTiles, gameState.language) : [];
+        const funBonus = funBonuses.reduce((sum, b) => sum + b.points, 0);
+        totalScore += funBonus;
+
         // Update history
-        player.history.push({
+        const historyEntry = {
             turnNumber: player.history.length + 1,
             words: wordScores,
             bingoBonus: bingoBonus,
             totalScore: totalScore,
             timestamp: new Date().toLocaleTimeString()
-        });
+        };
+        if (funBonus > 0) historyEntry.funBonus = funBonus;
+        if (agreedOverride) historyEntry.agreed = true;
+        player.history.push(historyEntry);
 
         player.score += totalScore;
 
@@ -478,8 +504,12 @@ export function createEngine(dict, { random = Math.random } = {}) {
 
         // Message
         const wordDetails = wordScores.map(ws => `${ws.word} (${ws.score})`).join(', ');
-        const bonusText = bingoBonus ? ' +50 BINGO!' : '';
-        gameState.message = `Valid! ${wordDetails}${bonusText} = ${totalScore} points`;
+        const bonusParts = [];
+        if (bingoBonus) bonusParts.push('+50 BINGO!');
+        for (const fb of funBonuses) bonusParts.push(`+${fb.points} ${fb.label}`);
+        const bonusText = bonusParts.length ? ` ${bonusParts.join(' ')}` : '';
+        const agreedText = agreedOverride ? ' (agreed)' : '';
+        gameState.message = `Valid! ${wordDetails}${bonusText}${agreedText} = ${totalScore} points`;
         gameState.messageType = 'success';
 
         return { success: true, score: totalScore };
@@ -569,8 +599,8 @@ export function createEngine(dict, { random = Math.random } = {}) {
         return { success: true };
     }
 
-    function startGame(playerCount, language) {
-        gameState = createInitialGameState(playerCount, language);
+    function startGame(playerCount, language, options = {}) {
+        gameState = createInitialGameState(playerCount, language, options);
         for (let i = 1; i <= gameState.playerCount; i++) {
             fillRack(gameState[`player${i}`]);
         }
@@ -614,7 +644,7 @@ export function createEngine(dict, { random = Math.random } = {}) {
                 result = handleRecallTile(action.playerId, action.row, action.col);
                 break;
             case 'play-word':
-                result = handlePlayWord(action.playerId);
+                result = handlePlayWord(action.playerId, { allowInvalid: action.allowInvalid === true });
                 break;
             case 'pass':
                 result = handlePass(action.playerId);
@@ -627,11 +657,13 @@ export function createEngine(dict, { random = Math.random } = {}) {
                 const playerCount = action.playerCount || gameState.playerCount || 4;
                 const languageChosen = Object.hasOwn(TILE_DISTRIBUTIONS, action.language);
                 const language = languageChosen ? action.language : (gameState?.language || 'english');
+                const funMode = action.funMode !== undefined ? action.funMode : Boolean(gameState?.funMode);
+                const friendlyRules = action.friendlyRules !== undefined ? action.friendlyRules : Boolean(gameState?.friendlyRules);
                 const current = dict.getSelection();
                 const available = dict.available();
                 dict.setSelection(languageChosen ? selectionForNewGame(language, current, available) : defaultSelectionFor(language, current, available));
-                debug(`[Restart] Creating new game with ${playerCount} players, language: ${language}`);
-                startGame(playerCount, language);
+                debug(`[Restart] Creating new game with ${playerCount} players, language: ${language}, funMode: ${funMode}, friendlyRules: ${friendlyRules}`);
+                startGame(playerCount, language, { funMode, friendlyRules });
                 result = { success: true };
                 break;
             }

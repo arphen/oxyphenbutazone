@@ -34,7 +34,7 @@
               <span class="pb-letter">{{ letterOf(cell) }}</span>
               <span class="pb-points">{{ pointsOf(cell) }}</span>
             </template>
-            <span v-else-if="cell.type" class="pb-label">{{ LABELS[cell.type] }}</span>
+            <span v-else-if="cell.type" class="pb-label">{{ squareLabels[cell.type] }}</span>
           </div>
         </template>
       </div>
@@ -62,7 +62,7 @@
 //
 // The transform is written straight to the element (never through Vue), so a gesture costs no re-render.
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
-import { letterValue, BOARD_SIZE } from '../shared/rules';
+import { letterValue, squareLabelsFor, BOARD_SIZE } from '../shared/rules';
 import {
   fitScale,
   clampView,
@@ -98,7 +98,7 @@ const TAP_SLOP = 10; // px a finger may wander and still count as a tap
 const TAP_MAX_MS = 500;
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_DIST = 32;
-const LABELS = { tw: 'TW', dw: 'DW', tl: 'TL', dl: 'DL', center: '★' };
+const squareLabels = computed(() => squareLabelsFor(props.language));
 
 const viewportEl = ref(null);
 const contentEl = ref(null);

@@ -7,10 +7,19 @@
     <section v-if="net.role !== 'host'" class="card">
       <div v-if="saved" class="resume">
         <p>
-          A game is in progress ({{ saved.playerCount }} players,
-          {{ saved.language === 'slovenian' ? 'Slovenščina' : 'English' }}).
+          A game is in progress ({{ saved.playerCount }} players, {{ languageName(saved.language) }}).
         </p>
-        <button class="primary" data-testid="host-resume" @click="start(true)">Continue it</button>
+        <button
+          class="primary"
+          data-testid="host-relay-resume"
+          :disabled="busy"
+          @click="start(true, 'relay')"
+        >
+          Continue with cellular room code (4G/5G)
+        </button>
+        <button class="secondary" data-testid="host-resume" :disabled="busy" @click="start(true, 'webrtc')">
+          Continue it
+        </button>
         <p class="or">or start a new one</p>
       </div>
 
@@ -41,20 +50,102 @@
       </div>
 
       <label class="check">
-        <input type="checkbox" v-model="setup.online" />
-        <span>Players are on different networks (uses the internet)</span>
+        <input type="checkbox" v-model="setup.funMode" data-testid="host-fun-mode" />
+        <span>
+          Beach fun bonuses ({{
+            setup.language === 'english'
+              ? '+10 beach words'
+              : '+5/+15 Šumnik Č/Š/Ž & +10 Poletna beseda'
+          }})
+        </span>
       </label>
 
-      <button class="primary" data-testid="host-start" :disabled="busy" @click="start(false)">
+      <label class="check">
+        <input type="checkbox" v-model="setup.friendlyRules" data-testid="host-friendly-rules" />
+        <span>Friendly rules (typos stay on board, allow words by agreement, 6 passes to end)</span>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" v-model="setup.online" />
+        <span>Offline QR across different networks (STUN)</span>
+      </label>
+
+      <button
+        class="primary"
+        data-testid="host-relay-start"
+        :disabled="busy"
+        @click="start(false, 'relay')"
+      >
+        Host with cellular room code (4G/5G)
+      </button>
+      <p class="hint">
+        Works across 4G/5G cellular with a 6-character code and auto-syncs after screen lock.
+      </p>
+
+      <button
+        class="secondary"
+        data-testid="host-start"
+        :disabled="busy"
+        @click="start(false, 'webrtc')"
+      >
         Start hosting
       </button>
+      <p class="hint">Offline two-way QR pairing (same Wi-Fi or hotspot, zero internet).</p>
+
       <p v-if="error" class="error" data-testid="host-error">{{ error }}</p>
       <button class="link" @click="$router.push('/words')">
         Word lists: import CSW21 or NWL2023 from a file
       </button>
     </section>
 
-    <!-- Hosting: one card per guest seat -->
+    <!-- Hosting via Cellular Room Code (encrypted WSS MQTT relay) -->
+    <template v-else-if="net.transport === 'relay'">
+      <section class="card">
+        <div class="room-code-box">
+          <span class="room-code-label">CELLULAR ROOM CODE</span>
+          <span class="room-code-value" data-testid="relay-room-code">{{ formattedRoom }}</span>
+          <p class="ok" v-if="net.relayStatus === 'connected'">
+            ✓ Encrypted relay live ({{ net.relayBrokers }}/{{ net.relayTotal }} servers)
+          </p>
+          <p class="warn" v-else-if="net.relayStatus === 'offline'">
+            Offline — waiting for cellular data
+          </p>
+          <p class="hint" v-else>Connecting to cellular relays…</p>
+        </div>
+
+        <div v-if="guestSeats.length > 1" class="choices">
+          <button
+            v-for="seat in guestSeats"
+            :key="seat"
+            class="choice"
+            :class="{ active: relayInviteSeat === seat }"
+            @click="relayInviteSeat = seat"
+          >
+            Player {{ seat }}{{ status(seat) === 'open' ? ' ✓' : '' }}
+          </button>
+        </div>
+
+        <p v-if="status(relayInviteSeat) === 'open'" class="ok" data-testid="relay-seat-connected">
+          ✓ Player {{ relayInviteSeat }} joined the room
+        </p>
+
+        <SignalBox
+          :text="relayInviteLink"
+          :link="relayInviteLink"
+          :label="`Player ${relayInviteSeat} scans this QR, opens the link, or enters code ${formattedRoom} in Join`"
+          share-title="Join Beach Scrabble"
+        />
+
+        <button class="secondary" @click="resync">Resync room</button>
+      </section>
+
+      <div class="footer">
+        <button class="primary" @click="$router.push('/rack/1')">Open my rack (Player 1)</button>
+        <button class="link" @click="stop">Stop hosting</button>
+      </div>
+    </template>
+
+    <!-- Hosting via offline WebRTC QR: one card per guest seat -->
     <template v-else>
       <p class="hint">
         This device hosts as Player 1. Invite each other player below; the invite works by QR code,
@@ -139,7 +230,17 @@
 <script>
 import QrScanner from '../components/QrScanner.vue';
 import SignalBox from '../components/SignalBox.vue';
-import { net, startHosting, stopHosting, hostInvite, hostAcceptAnswer } from '../net/session';
+import {
+  net,
+  startHosting,
+  startRelayHosting,
+  stopHosting,
+  hostInvite,
+  hostAcceptAnswer,
+  resyncRelay,
+  lastRelayHostRoom,
+} from '../net/session';
+import { formatRoomCode } from '../net/relaySession';
 import { appUrl } from '../utils/url';
 
 export default {
@@ -148,22 +249,36 @@ export default {
   data() {
     return {
       net,
-      setup: { language: 'english', playerCount: 2, online: false },
+      setup: {
+        language: 'english',
+        playerCount: 2,
+        online: false,
+        funMode: false,
+        friendlyRules: false,
+      },
       languages: [
         { id: 'english', code: 'EN', label: 'English' },
         { id: 'slovenian', code: 'SL', label: 'Slovenščina' },
+        { id: 'bilingual', code: 'BI', label: 'EN + SL' },
       ],
       saved: null,
       playerCount: 2,
+      relayInviteSeat: 2,
       busy: false,
       error: '',
       ui: {},
-      scanning: null, // seat whose answer is being scanned
+      scanning: null,
     };
   },
   computed: {
     guestSeats() {
       return Array.from({ length: this.playerCount - 1 }, (_, i) => i + 2);
+    },
+    formattedRoom() {
+      return formatRoomCode(this.net.room || '');
+    },
+    relayInviteLink() {
+      return appUrl(`/join?room=${encodeURIComponent(this.net.room || '')}&seat=${this.relayInviteSeat}`);
     },
   },
   async created() {
@@ -171,18 +286,24 @@ export default {
       const state = await (await fetch('/api/game-state')).json();
       this.playerCount = state.playerCount;
       const moves = [1, 2, 3, 4].some((i) => state[`player${i}`]?.history?.length);
-      if (moves && !state.gameOver)
+      if (moves && !state.gameOver) {
         this.saved = { playerCount: state.playerCount, language: state.language };
+      }
       if (!this.saved) this.setup.language = state.language;
     } catch {
       /* no game yet */
     }
   },
   methods: {
+    languageName(lang) {
+      if (lang === 'slovenian') return 'Slovenščina';
+      if (lang === 'bilingual') return 'Bilingual EN + SL';
+      return 'English';
+    },
     status(seat) {
       return this.net.seats[seat];
     },
-    async start(keepGame) {
+    async start(keepGame, transport = 'webrtc') {
       this.busy = true;
       this.error = '';
       try {
@@ -195,19 +316,30 @@ export default {
                 type: 'restart',
                 playerCount: this.setup.playerCount,
                 language: this.setup.language,
+                funMode: this.setup.funMode,
+                friendlyRules: this.setup.friendlyRules,
               }),
             })
           ).json();
           if (!result.success) throw new Error(result.error || 'Could not start a game');
           this.playerCount = this.setup.playerCount;
         }
-        startHosting({ online: this.setup.online });
+        if (transport === 'relay') {
+          const reuseRoom = keepGame ? lastRelayHostRoom() : null;
+          startRelayHosting({ roomCode: reuseRoom });
+          this.relayInviteSeat = 2;
+        } else {
+          startHosting({ online: this.setup.online });
+        }
         this.ui = {};
       } catch (error) {
         this.error = error.message;
       } finally {
         this.busy = false;
       }
+    },
+    resync() {
+      resyncRelay();
     },
     async invite(seat) {
       this.ui[seat] = { busy: true };
@@ -233,8 +365,6 @@ export default {
     },
     friendlyConnectError(error) {
       const message = error?.message || 'Could not connect';
-      // Raw WebRTC state errors (e.g. a twice-applied answer) mean nothing to
-      // a host; the pairing is still on its way.
       if (/wrong state|stable|InvalidState/i.test(message)) {
         return 'That answer was already applied, still connecting. Wait a moment for “✓ Connected”.';
       }

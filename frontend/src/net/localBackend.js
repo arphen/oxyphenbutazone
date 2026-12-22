@@ -103,7 +103,13 @@ export function createLocalBackend({ loadList, listIds, persist = true, wordStor
   async function repairSelection() {
     if (store.activeSize > 0) return;
     const state = engine.getState();
-    const candidates = (state.language === 'slovenian' ? ['slovenian'] : ENGLISH_IDS).filter((id) => store.available().includes(id));
+    const candidates = (
+      state.language === 'slovenian'
+        ? ['slovenian']
+        : state.language === 'bilingual'
+          ? [...ENGLISH_IDS, 'slovenian']
+          : ENGLISH_IDS
+    ).filter((id) => store.available().includes(id));
     for (const id of candidates) {
       await ensureList(id);
       if (!store.isLoaded(id)) continue;
@@ -186,12 +192,17 @@ export function createLocalBackend({ loadList, listIds, persist = true, wordStor
         missing.delete(id);
         store.declare([id]);
         await wordStore.putList({ id, text: checked.text, count, importedAt: Date.now(), fileName: cleanString(String(fileName), 200) });
-        // Someone who imports an official list wants to play with it: if an English game is only using the open list
+        // Someone who imports an official list wants to play with it: if an English/bilingual game is only using the open list
         // (or nothing official), switch to the new one instead of leaving them on ENABLE without noticing.
         const state = engine.getState();
         const selection = store.getSelection();
-        if (OFFICIAL_IDS.includes(id) && state.language === 'english' && !OFFICIAL_IDS.some((other) => selection[other])) {
-          store.setSelection({ [id]: true });
+        if (
+          OFFICIAL_IDS.includes(id) &&
+          (state.language === 'english' || state.language === 'bilingual') &&
+          !OFFICIAL_IDS.some((other) => selection[other])
+        ) {
+          const keepSl = state.language === 'bilingual' && selection.slovenian;
+          store.setSelection({ [id]: true, ...(keepSl ? { slovenian: true } : {}) });
           state.message = `${DICTIONARY_LABELS[id]} imported; now using it.`;
           state.messageType = 'info';
         }

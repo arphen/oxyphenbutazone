@@ -23,6 +23,10 @@ export function sanitizeResult(raw) {
   if (raw.valid !== undefined) result.valid = raw.valid === true;
   if (raw.word !== undefined) result.word = cleanString(raw.word, 30);
   if (raw.gameOver !== undefined) result.gameOver = raw.gameOver === true;
+  if (raw.canAllow === true) result.canAllow = true;
+  if (Array.isArray(raw.invalidWords) && raw.invalidWords.length <= 15) {
+    result.invalidWords = raw.invalidWords.map((w) => cleanString(w, 30)).filter(Boolean);
+  }
   if (isInt(raw.score, -10000, 10000)) result.score = raw.score;
   if (Array.isArray(raw.unassignedBlanks) && raw.unassignedBlanks.length <= 7) {
     result.unassignedBlanks = raw.unassignedBlanks

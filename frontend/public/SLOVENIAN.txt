@@ -144,6 +144,7 @@ absurdnostim
 absurdnostjo
 absurdnostma
 absurdnostmi
+adijo
 administracij
 administracija
 administracijah
@@ -352,6 +353,7 @@ airstripom
 airstripoma
 airstripov
 airstripu
+aja
 akademij
 akademija
 akademijah
@@ -6019,6 +6021,7 @@ borovničevim
 borovničevima
 borovničevimi
 borovničevo
+borovničke
 borovo
 boru
 borz
@@ -7366,6 +7369,13 @@ brisani
 brisano
 brisat
 brisati
+brisač
+brisača
+brisačah
+brisačami
+brisače
+brisači
+brisačo
 brit
 britanska
 britanske
@@ -7917,6 +7927,8 @@ bunkerjev
 bunkerji
 bunkerjih
 bunkerju
+burek
+bureka
 buren
 buri
 burijo
@@ -9573,6 +9585,7 @@ cviljenjema
 cviljenji
 cviljenjih
 cviljenju
+cviček
 cvre
 cvrejo
 cvrem
@@ -11900,6 +11913,9 @@ dihale
 dihalen
 dihali
 dihalih
+dihalka
+dihalke
+dihalko
 dihalna
 dihalne
 dihalnega
@@ -17493,6 +17509,7 @@ egoizem
 egoizma
 egoizmom
 egoizmu
+ej
 ekcem
 ekcema
 ekceme
@@ -18719,6 +18736,7 @@ evropskim
 evropskima
 evropskimi
 evropsko
+fajn
 faktor
 faktorja
 faktorje
@@ -19039,6 +19057,11 @@ fevdalnim
 fevdalnima
 fevdalnimi
 fevdalno
+fig
+figa
+fige
+figi
+figo
 figur
 figura
 figurah
@@ -19589,6 +19612,7 @@ frčita
 frčite
 frčiva
 frčiš
+ful
 funkcij
 funkcija
 funkcijah
@@ -20305,6 +20329,7 @@ gibaloma
 gibalu
 gibam
 gibamo
+gibanica
 gibanj
 gibanja
 gibanje
@@ -33519,6 +33544,9 @@ januarjev
 januarji
 januarjih
 januarju
+japank
+japanka
+japanke
 japonska
 japonske
 japonskega
@@ -34370,6 +34398,7 @@ jokavo
 jokaš
 jokom
 joku
+jota
 joče
 jočejo
 jočem
@@ -37737,6 +37766,11 @@ kokošim
 kokošjo
 kokošma
 kokošmi
+koktajl
+koktajla
+koktajle
+koktajli
+koktajlu
 kol
 kola
 kolcne
@@ -40776,6 +40810,7 @@ kremastimi
 kremasto
 kreme
 kremi
+kremica
 kremo
 krempelj
 kremplja
@@ -40786,6 +40821,7 @@ krempljev
 kremplji
 krempljih
 kremplju
+kremšnita
 kremži
 kremžijo
 kremžil
@@ -41615,6 +41651,8 @@ krmljenjih
 krmljenju
 krmljeno
 krmo
+krof
+krofi
 krog
 kroga
 kroge
@@ -42641,6 +42679,7 @@ kukavičjima
 kukavičjimi
 kukavičjo
 kukaš
+kul
 kulis
 kulisa
 kulisah
@@ -44764,6 +44803,10 @@ ležalnem
 ležalnemu
 ležalni
 ležalnih
+ležalnik
+ležalnika
+ležalniki
+ležalniku
 ležalnim
 ležalnima
 ležalnimi
@@ -44953,6 +44996,9 @@ lili
 lilo
 limon
 limona
+limonada
+limonade
+limonado
 limonah
 limonam
 limonama
@@ -46326,6 +46372,11 @@ ložami
 lože
 loži
 ložo
+lubenic
+lubenica
+lubenice
+lubenici
+lubenico
 lukenj
 luknja
 luknjah
@@ -47062,6 +47113,7 @@ maltami
 malte
 malti
 malto
+malvazija
 mam
 mama
 mamah
@@ -48140,6 +48192,11 @@ medsebojnimi
 medsebojno
 medtem
 medu
+meduz
+meduza
+meduze
+meduzi
+meduzo
 medzvezden
 medzvezdna
 medzvezdne
@@ -48531,6 +48588,11 @@ melodijami
 melodije
 melodiji
 melodijo
+melon
+melona
+melone
+meloni
+melono
 membran
 membrana
 membranah
@@ -60597,6 +60659,10 @@ natikata
 natikate
 natikati
 natikava
+natikač
+natikača
+natikače
+natikači
 natikaš
 natisne
 natisnejo
@@ -73875,6 +73941,7 @@ ohlapnostim
 ohlapnostjo
 ohlapnostma
 ohlapnostmi
+oho
 ohrani
 ohranijo
 ohranil
@@ -73960,6 +74027,7 @@ ohromljena
 ohromljene
 ohromljeni
 ohromljeno
+oj
 ojačevalca
 ojačevalce
 ojačevalcem
@@ -76032,6 +76100,7 @@ onostranstvo
 onostranstvom
 onostranstvu
 onstran
+opa
 opaja
 opajaj
 opajaje
@@ -83717,6 +83786,10 @@ pianistom
 pianistoma
 pianistov
 pianistu
+pica
+pice
+pici
+pico
 piha
 pihaj
 pihaje
@@ -84898,6 +84971,10 @@ plavate
 plavati
 plavava
 plavaš
+plavut
+plavuti
+plavutka
+plavutke
 plaz
 plaza
 plaze
@@ -97173,6 +97250,9 @@ potežkati
 potežkava
 potežkaš
 poti
+potica
+potice
+potico
 potih
 potihne
 potihnejo
@@ -118318,6 +118398,7 @@ radionuklidov
 radionuklidu
 radiov
 radiu
+radler
 radodaren
 radodarna
 radodarne
@@ -125060,6 +125141,7 @@ reformatorju
 reforme
 reformi
 reformo
+refošk
 regat
 regata
 regatah
@@ -126487,6 +126569,7 @@ rizlingom
 rizlingoma
 rizlingov
 rizlingu
+ričet
 riše
 rišejo
 rišem
@@ -130370,6 +130453,8 @@ shujševalnimi
 shujševalno
 si
 sicer
+sidra
+sidri
 sidrišč
 sidrišča
 sidrišče
@@ -130378,6 +130463,9 @@ sidriščema
 sidrišči
 sidriščih
 sidrišču
+sidro
+sidrom
+sidru
 sifilis
 sifilisa
 sifilisom
@@ -132858,6 +132946,11 @@ sladokusci
 sladokuscih
 sladokuscu
 sladokusec
+sladoled
+sladoleda
+sladolede
+sladoledi
+sladoledu
 slajša
 slajše
 slajšega
@@ -135403,6 +135496,10 @@ sončnice
 sončnici
 sončnico
 sončnih
+sončnik
+sončnika
+sončniki
+sončniku
 sončnim
 sončnima
 sončnimi
@@ -143085,6 +143182,7 @@ sunkovitima
 sunkovitimi
 sunkovito
 sunku
+super
 superdržav
 superdržava
 superdržavah
@@ -143094,6 +143192,7 @@ superdržavami
 superdržave
 superdržavi
 superdržavo
+surfanje
 surov
 surova
 surove
@@ -145611,6 +145710,7 @@ teptati
 teptava
 teptaš
 ter
+teran
 terapevt
 terapevta
 terapevte
@@ -153325,6 +153425,7 @@ uprtim
 uprtima
 uprtimi
 uprto
+ups
 upu
 ur
 ura
@@ -181358,6 +181459,7 @@ zvrščeno
 čakati
 čakava
 čakaš
+čao
 čar
 čara
 čare
@@ -181941,6 +182043,8 @@ zvrščeno
 četverokotnikom
 četverokotnikov
 četverokotniku
+čevap
+čevapi
 čevelj
 čevlja
 čevljar
@@ -184799,6 +184903,8 @@ zvrščeno
 špranje
 špranji
 špranjo
+špricar
+špricer
 šrapnel
 šrapnela
 šrapnele
@@ -185253,6 +185359,9 @@ zvrščeno
 štrlite
 štrliva
 štrliš
+štrudelj
+štrukelj
+štruklji
 študent
 študenta
 študente
@@ -185366,6 +185475,10 @@ zvrščeno
 šumljati
 šumljava
 šumljaš
+šumnik
+šumnike
+šumniki
+šumnikov
 šumom
 šumoma
 šumov
@@ -186258,6 +186371,7 @@ zvrščeno
 žgalo
 žgan
 žgana
+žganci
 žgane
 žgani
 žganj
@@ -186573,6 +186687,7 @@ zvrščeno
 živite
 živiva
 živiš
+živjo
 življenj
 življenja
 življenje

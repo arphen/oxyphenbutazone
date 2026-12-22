@@ -2,8 +2,27 @@
 
 const VOWELS = 'AEIOU';
 const CONSONANTS = 'BCDFGHJKLMNPQRSTVWXYZ';
+const SHUMNIK_PAIRS = { Č: 'C', Š: 'S', Ž: 'Z' };
 
 export const strategies = [
+    {
+        name: 'ShumnikSwap',
+        description: 'Swaps a Slovenian šumnik (Č/Š/Ž) to its base letter',
+        isApplicable(word) {
+            return [...word].some(char => Object.prototype.hasOwnProperty.call(SHUMNIK_PAIRS, char));
+        },
+        apply(word) {
+            const idxs = [...word].map((c, i) => (Object.prototype.hasOwnProperty.call(SHUMNIK_PAIRS, c) ? i : -1)).filter(i => i !== -1);
+            if (idxs.length === 0) return null;
+            const targetIndex = idxs[Math.floor(Math.random() * idxs.length)];
+            const originalChar = word[targetIndex];
+            const newChar = SHUMNIK_PAIRS[originalChar];
+            return {
+                word: word.substring(0, targetIndex) + newChar + word.substring(targetIndex + 1),
+                explanation: `Replaced ${originalChar} with ${newChar}`
+            };
+        }
+    },
     {
         name: 'VowelSwap',
         description: 'Swaps a vowel for another vowel',

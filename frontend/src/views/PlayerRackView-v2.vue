@@ -101,6 +101,15 @@
       >
         {{ gameState.message }}
       </div>
+      <button
+        v-if="pendingAllowWords.length > 0 && isCurrentPlayer && hasNewTiles"
+        class="allow-override-btn"
+        data-testid="allow-word-btn"
+        :disabled="busy"
+        @click="playWord({ allowInvalid: true })"
+      >
+        Allow {{ pendingAllowWords.join(', ') }} anyway
+      </button>
     </div>
 
     <!-- Action bar, pinned above the home indicator -->
@@ -255,6 +264,7 @@ export default {
       suppressClick: false, // the click that follows a finished drag must not also select the tile
       notice: '',
       noticeTimer: null,
+      pendingAllowWords: [],
       // Blank tile handling
       showBlankPicker: false,
       pendingBlankPosition: null, // { row, col }
@@ -379,7 +389,8 @@ export default {
       );
     },
     tilesLeft() {
-      if (!this.gameState) return 100;
+      const totalTiles = this.gameState?.language === 'bilingual' ? 104 : 100;
+      if (!this.gameState) return totalTiles;
       let totalRackSize = 0;
       for (let i = 1; i <= this.playerCount; i++) {
         totalRackSize += this.gameState[`player${i}`]?.rack?.length || 0;
@@ -390,10 +401,11 @@ export default {
           if (cell.letter || cell.isBlank) tilesOnBoard++;
         }
       }
-      return Math.max(0, 100 - totalRackSize - tilesOnBoard);
+      return Math.max(0, totalTiles - totalRackSize - tilesOnBoard);
     },
     /** Word identity cues (S3), territory corners (S6), charge (S7). */
     boardCues() {
+      const totalTiles = this.gameState?.language === 'bilingual' ? 104 : 100;
       const chrono = this.seatHistories.flat();
       const cues = computeWordCues(this.board, chrono, this.freshKeys || new Set());
       const helps = countHelps(this.seatHistories);
@@ -401,7 +413,7 @@ export default {
         cell: cues.cell,
         anchorKeys: new Set(cues.anchors.map(([r, c]) => `${r},${c}`)),
         ground: {
-          remaining: Math.round((this.tilesLeft / 100) * 1000) / 1000,
+          remaining: Math.round((this.tilesLeft / totalTiles) * 1000) / 1000,
           libido: computeLibido(helps),
           taTop: cues.territory.aTop,
           taBottom: cues.territory.aBottom,
@@ -416,6 +428,9 @@ export default {
       // Drop a selection that no longer points at the same tile (shuffled, placed, swapped, new game...)
       if (this.selectedIndex !== null && newRack[this.selectedIndex] !== this.selectedLetter)
         this.clearSelection();
+    },
+    isCurrentPlayer(active) {
+      if (!active) this.pendingAllowWords = [];
     },
   },
   mounted() {
@@ -518,6 +533,7 @@ export default {
       return result;
     },
     async placeTile(rackIndex, row, col, chosenLetter) {
+      this.pendingAllowWords = [];
       const action = {
         type: 'place-tile',
         playerId: this.seat,
@@ -543,6 +559,7 @@ export default {
       }
     },
     async recallTile(row, col) {
+      this.pendingAllowWords = [];
       this.busy = true;
       try {
         const result = await this.sendAction({
@@ -855,8 +872,10 @@ export default {
       this.dropTarget = null;
       this.dragIntent = null;
     },
-    async playWord() {
+    async playWord(opts) {
       if (!this.isCurrentPlayer || !this.hasNewTiles) return;
+      const allowInvalid = opts && opts.allowInvalid === true;
+      this.pendingAllowWords = [];
 
       // Play sound effect
       debug('[Sound] Attempting to play click sound for Play Word button');
@@ -896,12 +915,19 @@ export default {
           body: JSON.stringify({
             type: 'play-word',
             playerId: this.seat,
+            ...(allowInvalid ? { allowInvalid: true } : {}),
           }),
         });
 
         if (response.ok) {
           const result = await response.json();
           const newGameState = result.gameState;
+
+          if (!result.success && result.canAllow) {
+            this.pendingAllowWords = result.invalidWords || [];
+            this.adoptGameState(newGameState);
+            return;
+          }
 
           // Extract words formed from player history
           const playerHistory = newGameState[`player${this.playerId}`]?.history;
@@ -939,6 +965,7 @@ export default {
     },
     async recallTiles() {
       if (!this.isCurrentPlayer || !this.hasNewTiles) return;
+      this.pendingAllowWords = [];
 
       try {
         const response = await fetch('/api/action', {
@@ -1066,6 +1093,7 @@ export default {
     },
     async handleBlankLetterSelect(chosenLetter) {
       if (!this.pendingBlankPosition) return;
+      this.pendingAllowWords = [];
 
       const { row, col, rackIndex } = this.pendingBlankPosition;
 
@@ -1616,5 +1644,20 @@ export default {
   background: var(--accent-soft);
   color: var(--accent);
   border-color: var(--accent-edge);
+}
+
+.allow-override-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--warn-edge);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 </style>

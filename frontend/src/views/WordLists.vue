@@ -19,6 +19,31 @@
         when you close the app.
       </p>
 
+      <section v-if="availableEnglishIds.length > 1 && selection" class="card" data-testid="english-union-card">
+        <h2>English dictionaries in play</h2>
+        <p class="detail">
+          Combine lists so a word counts if it appears in any checked English list.
+        </p>
+        <label v-for="id in availableEnglishIds" :key="id" class="check">
+          <input
+            type="checkbox"
+            :checked="Boolean(selection[id])"
+            :disabled="updatingSelection || (Boolean(selection[id]) && selectedEnglishCount <= 1)"
+            @change="toggleEnglishList(id, $event.target.checked)"
+          />
+          <span>{{ labelOf(id) }}</span>
+        </label>
+        <button
+          class="secondary"
+          data-testid="combine-english-btn"
+          :disabled="updatingSelection || allEnglishSelected"
+          @click="combineAllEnglish"
+        >
+          {{ allEnglishSelected ? 'All installed English lists combined' : 'Combine all installed English lists' }}
+        </button>
+        <p v-if="selectionMessage" class="ok" role="status">{{ selectionMessage }}</p>
+      </section>
+
       <section
         v-for="list in lists"
         :key="list.id"
@@ -83,6 +108,7 @@
 
 <script>
 import { getBackend } from '../net/api';
+import { ENGLISH_IDS } from '../shared/dictionary';
 import { MAX_LIST_BYTES } from '../shared/wordlist';
 
 const LISTS = [
@@ -118,6 +144,9 @@ export default {
       messages: {},
       confirming: null,
       dragging: {},
+      selection: null,
+      updatingSelection: false,
+      selectionMessage: '',
     };
   },
   computed: {
@@ -127,13 +156,60 @@ export default {
     hasImported() {
       return this.status ? Object.values(this.status).some((entry) => entry.imported) : false;
     },
+    availableEnglishIds() {
+      if (!this.status) return [];
+      return ENGLISH_IDS.filter((id) => this.status[id]?.imported || this.status[id]?.shipped);
+    },
+    selectedEnglishCount() {
+      if (!this.selection) return 0;
+      return this.availableEnglishIds.filter((id) => this.selection[id]).length;
+    },
+    allEnglishSelected() {
+      return (
+        this.availableEnglishIds.length > 0 &&
+        this.availableEnglishIds.every((id) => Boolean(this.selection?.[id]))
+      );
+    },
   },
   async created() {
     await this.refresh();
   },
   methods: {
+    labelOf(id) {
+      return LISTS.find((l) => l.id === id)?.label || id.toUpperCase();
+    },
     async refresh() {
       if (this.backend?.listStatus) this.status = await this.backend.listStatus();
+      if (this.backend?.getState) {
+        const state = await this.backend.getState();
+        this.selection = state?.dictionaries ? { ...state.dictionaries } : null;
+      }
+    },
+    async applySelection(next) {
+      if (!this.backend?.action) return;
+      this.updatingSelection = true;
+      this.selectionMessage = '';
+      try {
+        const res = await this.backend.action({ type: 'update-dictionary', dictionaries: next });
+        if (res?.gameState?.dictionaries) {
+          this.selection = { ...res.gameState.dictionaries };
+          this.selectionMessage = res.gameState.message || 'Dictionaries updated.';
+        }
+      } finally {
+        this.updatingSelection = false;
+        await this.refresh();
+      }
+    },
+    async toggleEnglishList(id, checked) {
+      if (!this.selection) return;
+      const next = { ...this.selection, [id]: checked };
+      await this.applySelection(next);
+    },
+    async combineAllEnglish() {
+      if (!this.selection) return;
+      const next = { ...this.selection };
+      for (const id of this.availableEnglishIds) next[id] = true;
+      await this.applySelection(next);
     },
     isImported(id) {
       return Boolean(this.status?.[id]?.imported);

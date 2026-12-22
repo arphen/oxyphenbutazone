@@ -22,9 +22,16 @@ const defaultEnglishSelection = (available) => {
 const defaultEnglish = (available) => ENGLISH_IDS.find((id) => available.includes(id)) ?? 'csw21';
 
 // Dictionaries for a game whose language was chosen explicitly: Slovenian has a single list; English keeps the
-// player's English choices (dropping Slovenian), defaulting to ENABLE + Friendly together.
+// player's English choices (dropping Slovenian), defaulting to ENABLE + Friendly together; Bilingual combines both.
 export function selectionForNewGame(language, current, available = DICTIONARY_IDS) {
   if (language === 'slovenian') return only('slovenian');
+  if (language === 'bilingual') {
+    const keepEn = ENGLISH_IDS.filter((id) => current[id]);
+    const enSel = keepEn.length
+      ? { ...NONE, ...Object.fromEntries(keepEn.map((id) => [id, true])) }
+      : defaultEnglishSelection(available);
+    return { ...enSel, slovenian: available.includes('slovenian') };
+  }
   const keep = ENGLISH_IDS.filter((id) => current[id]);
   if (keep.length) return { ...NONE, ...Object.fromEntries(keep.map((id) => [id, true])) };
   return defaultEnglishSelection(available);
@@ -33,6 +40,12 @@ export function selectionForNewGame(language, current, available = DICTIONARY_ID
 // Dictionaries for a plain restart: keep the selection unless it cannot suit the language.
 export function defaultSelectionFor(language, current, available = DICTIONARY_IDS) {
   if (language === 'slovenian') return current.slovenian ? current : only('slovenian');
+  if (language === 'bilingual') {
+    const hasEn = ENGLISH_IDS.some((id) => current[id]);
+    const hasSl = Boolean(current.slovenian);
+    if (hasEn && hasSl) return current;
+    return selectionForNewGame('bilingual', current, available);
+  }
   return ENGLISH_IDS.some((id) => current[id]) ? current : defaultEnglishSelection(available);
 }
 
@@ -83,7 +96,10 @@ export function createDictionaryStore() {
     /** Lists that are loaded or declared available, in DICTIONARY_IDS order. */
     available: () => DICTIONARY_IDS.filter((id) => declared.has(id) || lists[id].size > 0),
     /** The loaded lists that suit `language`, best first; used when a chosen list turns out to be unavailable. */
-    loadedFor: (language) => (language === 'slovenian' ? ['slovenian'] : ENGLISH_IDS).filter((id) => lists[id].size > 0),
+    loadedFor: (language) =>
+      (language === 'slovenian' ? ['slovenian'] : language === 'bilingual' ? [...ENGLISH_IDS, 'slovenian'] : ENGLISH_IDS).filter(
+        (id) => lists[id].size > 0
+      ),
     size: (id) => lists[id]?.size ?? 0,
     getSelection: () => ({ ...selection }),
     setSelection(next) {

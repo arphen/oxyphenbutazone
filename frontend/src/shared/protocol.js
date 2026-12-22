@@ -28,7 +28,7 @@ export const ACTION_TYPES = [
   'validate-word',
 ];
 
-const LANGUAGES = ['english', 'slovenian'];
+const LANGUAGES = ['english', 'slovenian', 'bilingual'];
 const SQUARE_TYPES = ['', 'tw', 'dw', 'tl', 'dl', 'center'];
 const MESSAGE_TYPES = ['', 'info', 'success', 'error'];
 const DICTIONARY_KEYS = ['csw21', 'nwl2023', 'enable', 'friendly', 'slovenian'];
@@ -141,9 +141,13 @@ export function sanitizeAction(raw) {
           },
         };
       case 'recall':
-      case 'play-word':
       case 'pass':
         return { ok: true, action: { type, playerId: playerIdOf(raw.playerId) } };
+      case 'play-word': {
+        const action = { type, playerId: playerIdOf(raw.playerId) };
+        if (raw.allowInvalid === true) action.allowInvalid = true;
+        return { ok: true, action };
+      }
       case 'exchange-tiles': {
         if (!Array.isArray(raw.indices) || raw.indices.length === 0 || raw.indices.length > RACK_SIZE) {
           fail('indices must list 1-7 rack positions');
@@ -178,6 +182,8 @@ export function sanitizeAction(raw) {
         const action = { type };
         if (raw.playerCount !== undefined) action.playerCount = int(raw.playerCount, 2, MAX_PLAYERS, 'playerCount');
         if (raw.language !== undefined) action.language = oneOf(raw.language, LANGUAGES, 'language');
+        if (raw.funMode !== undefined) action.funMode = raw.funMode === true;
+        if (raw.friendlyRules !== undefined) action.friendlyRules = raw.friendlyRules === true;
         return { ok: true, action };
       }
       case 'validate-word': {
@@ -228,6 +234,8 @@ function cleanHistoryEntry(entry) {
   };
   if (entry.action !== undefined) clean.action = cleanString(entry.action, 20);
   if (entry.bingoBonus !== undefined) clean.bingoBonus = int(entry.bingoBonus, 0, 1000, 'bingoBonus');
+  if (entry.funBonus !== undefined) clean.funBonus = int(entry.funBonus, 0, 1000, 'funBonus');
+  if (entry.agreed === true) clean.agreed = true;
   if (entry.count !== undefined) clean.count = int(entry.count, 0, RACK_SIZE, 'count');
   if (entry.timestamp !== undefined) clean.timestamp = cleanString(entry.timestamp, 40);
   if (entry.words !== undefined) {
@@ -285,6 +293,8 @@ export function sanitizeGameState(raw) {
     currentPlayer: int(raw.currentPlayer, 1, playerCount, 'currentPlayer'),
     playerCount,
     language: oneOf(raw.language, LANGUAGES, 'language'),
+    funMode: raw.funMode === true,
+    friendlyRules: raw.friendlyRules === true,
     dictionaries: Object.fromEntries(DICTIONARY_KEYS.map((k) => [k, raw.dictionaries?.[k] === true])),
     consecutivePasses: int(raw.consecutivePasses ?? 0, 0, 100, 'consecutivePasses'),
     gameOver: raw.gameOver === true,

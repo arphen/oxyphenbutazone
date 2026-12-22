@@ -1,6 +1,15 @@
 <template>
   <div v-if="visible" class="conn-badge" data-testid="conn-badge" :class="tone" role="status">
     <span>{{ text }}</span>
+    <button
+      v-if="showResync"
+      type="button"
+      class="conn-link conn-btn"
+      data-testid="conn-resync"
+      @click="resync"
+    >
+      Sync
+    </button>
     <router-link v-if="action" :to="action.to" class="conn-link" data-testid="conn-action">{{
       action.label
     }}</router-link>
@@ -8,7 +17,8 @@
 </template>
 
 <script>
-import { net } from '../net/session';
+import { net, resyncRelay } from '../net/session';
+import { formatRoomCode } from '../net/relaySession';
 
 export default {
   name: 'ConnectionBadge',
@@ -16,15 +26,38 @@ export default {
     visible() {
       return net.role !== 'none';
     },
+    isRelay() {
+      return net.transport === 'relay';
+    },
+    showResync() {
+      return this.isRelay;
+    },
     connected() {
       return Object.values(net.seats).filter((s) => s === 'open').length;
     },
     tone() {
+      if (this.isRelay) {
+        if (net.relayStatus === 'offline' || net.guestStatus === 'closed') return 'bad';
+        if (net.relayStatus === 'connected' && (net.role === 'host' || net.guestStatus === 'open'))
+          return 'ok';
+        return 'wait';
+      }
       if (net.role === 'guest')
         return net.guestStatus === 'open' ? 'ok' : net.guestStatus === 'closed' ? 'bad' : 'wait';
       return this.connected > 0 ? 'ok' : 'wait';
     },
     text() {
+      if (this.isRelay) {
+        const room = formatRoomCode(net.room || '');
+        if (net.role === 'guest') {
+          if (net.relayStatus === 'offline') return `Room ${room} · Offline`;
+          if (net.guestStatus === 'open') return `Room ${room} · Player ${net.seat}`;
+          return `Room ${room} · Connecting…`;
+        }
+        if (net.relayStatus === 'offline') return `Room ${room} · Offline`;
+        const live = net.relayBrokers > 0 ? 'Live' : 'Connecting…';
+        return `Room ${room} · ${live}`;
+      }
       if (net.role === 'guest') {
         if (net.guestStatus === 'open') return `Connected · Player ${net.seat}`;
         if (net.guestStatus === 'closed') return 'Connection to host lost';
@@ -36,8 +69,13 @@ export default {
     action() {
       if (net.role === 'guest' && net.guestStatus === 'closed')
         return { to: '/join', label: 'Rejoin' };
-      if (net.role === 'host') return { to: '/host', label: 'Players' };
+      if (net.role === 'host') return { to: '/host', label: this.isRelay ? 'Room' : 'Players' };
       return null;
+    },
+  },
+  methods: {
+    resync() {
+      resyncRelay();
     },
   },
 };
@@ -78,5 +116,12 @@ export default {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.conn-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }
 </style>

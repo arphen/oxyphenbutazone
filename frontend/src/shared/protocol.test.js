@@ -702,7 +702,7 @@ describe('sanitizeGameState: field dropping, truncation and cleaning', () => {
     expect(clean.finalScores).toEqual({ player1: 1, player1Remaining: 0, player2: 2, player2Remaining: 0 });
     expect(Object.keys(clean).sort()).toEqual(
       [
-        'board', 'consecutivePasses', 'currentPlayer', 'dictionaries', 'finalScores', 'gameId', 'gameOver', 'language',
+        'board', 'consecutivePasses', 'currentPlayer', 'dictionaries', 'finalScores', 'friendlyRules', 'funMode', 'gameId', 'gameOver', 'language',
         'message', 'messageType', 'playerCount', 'player1', 'player2', 'tileBag', 'viewportCenter', 'winner',
       ].sort()
     );

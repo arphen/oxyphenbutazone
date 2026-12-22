@@ -93,6 +93,13 @@ describe('extractCode', () => {
     expect(extractCode('https://example.com/join?c=OXY2.ABCDEF234567')).toBe('https://example.com/join?c=OXY2.ABCDEF234567');
   });
 
+  it('accepts cellular room links carrying room=...', () => {
+    expect(extractCode('https://example.com/#/join?room=SUN482&seat=2')).toBe(
+      'https://example.com/#/join?room=SUN482&seat=2'
+    );
+    expect(extractCode('https://example.com/#/join?room=AB')).toBeNull();
+  });
+
   it('trims surrounding whitespace and newlines', () => {
     expect(extractCode(`  ${TOKEN}\n`)).toBe(TOKEN);
     expect(extractCode(`\r\n\t https://example.com/join?c=${TOKEN} \n`)).toBe(`https://example.com/join?c=${TOKEN}`);

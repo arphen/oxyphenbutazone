@@ -34,7 +34,7 @@ export function offlinePlugin() {
         "style-src 'self' 'unsafe-inline'", // Vue scoped styles and :style bindings
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",
-        "connect-src 'self'",
+        "connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://mqtt.eclipseprojects.io:443",
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
