@@ -1,7 +1,7 @@
 <template>
   <div class="pair-page">
-    <button class="back" @click="$router.push('/')">← Home</button>
-    <h1>Word lists</h1>
+    <button class="back" @click="goBack">← Back</button>
+    <h1>Word lists &amp; settings</h1>
 
     <p v-if="!backend" class="hint">
       The word lists are managed by the laptop host in this mode, so there is nothing to import
@@ -22,7 +22,11 @@
       <section v-if="availableEnglishIds.length > 1 && selection" class="card" data-testid="english-union-card">
         <h2>English dictionaries in play</h2>
         <p class="detail">
-          Combine lists so a word counts if it appears in any checked English list.
+          Combine lists so a word counts if it appears in any checked English list. Changes save
+          automatically — just tap Back when done.
+        </p>
+        <p v-if="activeEnglishSummary" class="status ok" data-testid="active-english-summary">
+          Active now: {{ activeEnglishSummary }}
         </p>
         <label v-for="id in availableEnglishIds" :key="id" class="check">
           <input
@@ -108,8 +112,20 @@
 
 <script>
 import { getBackend } from '../net/api';
-import { ENGLISH_IDS } from '../shared/dictionary';
+import { ENGLISH_IDS, DICTIONARY_LABELS } from '../shared/dictionary';
 import { MAX_LIST_BYTES } from '../shared/wordlist';
+
+const ENGLISH_PREF_KEY = 'oxyphenbutazone_english_dicts_v1';
+
+function saveEnglishPref(selection) {
+  try {
+    if (typeof localStorage === 'undefined' || !selection) return;
+    const chosen = ENGLISH_IDS.filter((id) => selection[id]);
+    if (chosen.length) localStorage.setItem(ENGLISH_PREF_KEY, JSON.stringify(chosen));
+  } catch {
+    /* ignore storage errors */
+  }
+}
 
 const LISTS = [
   {
@@ -170,11 +186,23 @@ export default {
         this.availableEnglishIds.every((id) => Boolean(this.selection?.[id]))
       );
     },
+    activeEnglishSummary() {
+      if (!this.selection) return '';
+      const active = this.availableEnglishIds.filter((id) => this.selection[id]);
+      return active.map((id) => DICTIONARY_LABELS[id] || id.toUpperCase()).join(' + ');
+    },
   },
   async created() {
     await this.refresh();
   },
   methods: {
+    goBack() {
+      if (typeof window !== 'undefined' && window.history.length > 1) {
+        this.$router.back();
+      } else {
+        this.$router.push('/');
+      }
+    },
     labelOf(id) {
       return LISTS.find((l) => l.id === id)?.label || id.toUpperCase();
     },
@@ -186,14 +214,20 @@ export default {
       }
     },
     async applySelection(next) {
-      if (!this.backend?.action) return;
+      if (!this.backend?.dispatch) return;
       this.updatingSelection = true;
       this.selectionMessage = '';
       try {
-        const res = await this.backend.action({ type: 'update-dictionary', dictionaries: next });
+        const res = await this.backend.dispatch({ type: 'update-dictionary', dictionaries: next });
         if (res?.gameState?.dictionaries) {
           this.selection = { ...res.gameState.dictionaries };
-          this.selectionMessage = res.gameState.message || 'Dictionaries updated.';
+          saveEnglishPref(this.selection);
+          const names = ENGLISH_IDS.filter((id) => this.selection[id])
+            .map((id) => DICTIONARY_LABELS[id] || id.toUpperCase())
+            .join(' + ');
+          this.selectionMessage = names
+            ? `Saved (${names}) — applies immediately.`
+            : res.gameState.message || 'Dictionaries updated.';
         }
       } finally {
         this.updatingSelection = false;

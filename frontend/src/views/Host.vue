@@ -36,6 +36,23 @@
         </button>
       </div>
 
+      <template v-if="setup.language !== 'slovenian' && availableEnglishIds.length > 0">
+        <label class="field">English dictionaries (any checked list counts)</label>
+        <div class="choices">
+          <button
+            v-for="id in availableEnglishIds"
+            :key="id"
+            type="button"
+            class="choice"
+            :class="{ active: Boolean(englishDicts[id]) }"
+            :data-testid="`host-dict-${id}`"
+            @click="toggleHostDict(id)"
+          >
+            {{ dictLabel(id) }}
+          </button>
+        </div>
+      </template>
+
       <label class="field">Players</label>
       <div class="choices">
         <button
@@ -93,8 +110,8 @@
       <p class="hint">Offline two-way QR pairing (same Wi-Fi or hotspot, zero internet).</p>
 
       <p v-if="error" class="error" data-testid="host-error">{{ error }}</p>
-      <button class="link" @click="$router.push('/words')">
-        Word lists: import CSW21 or NWL2023 from a file
+      <button class="secondary" @click="$router.push('/words')">
+        Settings &amp; word lists (import CSW21 / NWL2023)
       </button>
     </section>
 
@@ -137,6 +154,9 @@
         />
 
         <button class="secondary" @click="resync">Resync room</button>
+        <button class="secondary" @click="$router.push('/words')">
+          Settings &amp; word lists
+        </button>
       </section>
 
       <div class="footer">
@@ -241,7 +261,35 @@ import {
   lastRelayHostRoom,
 } from '../net/session';
 import { formatRoomCode } from '../net/relaySession';
+import { getBackend } from '../net/api';
+import { ENGLISH_IDS, DICTIONARY_LABELS } from '../shared/dictionary';
 import { appUrl } from '../utils/url';
+
+const ENGLISH_PREF_KEY = 'oxyphenbutazone_english_dicts_v1';
+
+function readEnglishPref() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(ENGLISH_PREF_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const valid = parsed.filter((id) => ENGLISH_IDS.includes(id));
+    return valid.length ? valid : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveEnglishPref(dictMap) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const chosen = ENGLISH_IDS.filter((id) => dictMap[id]);
+    if (chosen.length) localStorage.setItem(ENGLISH_PREF_KEY, JSON.stringify(chosen));
+  } catch {
+    /* ignore */
+  }
+}
 
 export default {
   name: 'Host',
@@ -268,6 +316,8 @@ export default {
       error: '',
       ui: {},
       scanning: null,
+      availableEnglishIds: [],
+      englishDicts: {},
     };
   },
   computed: {
@@ -290,11 +340,41 @@ export default {
         this.saved = { playerCount: state.playerCount, language: state.language };
       }
       if (!this.saved) this.setup.language = state.language;
+      await this.loadEnglishDicts(state.dictionaries);
     } catch {
       /* no game yet */
     }
   },
   methods: {
+    dictLabel(id) {
+      return DICTIONARY_LABELS[id] || id.toUpperCase();
+    },
+    async loadEnglishDicts(currentDicts) {
+      const backend = getBackend();
+      if (!backend?.listStatus) return;
+      const status = await backend.listStatus();
+      const avail = ENGLISH_IDS.filter((id) => status?.[id]?.imported || status?.[id]?.shipped);
+      this.availableEnglishIds = avail;
+      const pref = readEnglishPref()?.filter((id) => avail.includes(id));
+      const activeFromState = ENGLISH_IDS.filter((id) => currentDicts?.[id] && avail.includes(id));
+      const chosen = activeFromState.length ? activeFromState : pref?.length ? pref : avail.slice(0, 1);
+      this.englishDicts = Object.fromEntries(avail.map((id) => [id, chosen.includes(id)]));
+    },
+    async toggleHostDict(id) {
+      const next = { ...this.englishDicts, [id]: !this.englishDicts[id] };
+      if (!this.availableEnglishIds.some((k) => next[k])) return; // keep at least one English list selected
+      this.englishDicts = next;
+      saveEnglishPref(next);
+      const backend = getBackend();
+      if (backend?.dispatch) {
+        const state = await backend.getState();
+        const dicts = {
+          ...(state?.dictionaries || {}),
+          ...Object.fromEntries(ENGLISH_IDS.map((k) => [k, Boolean(next[k])])),
+        };
+        await backend.dispatch({ type: 'update-dictionary', dictionaries: dicts });
+      }
+    },
     languageName(lang) {
       if (lang === 'slovenian') return 'Slovenščina';
       if (lang === 'bilingual') return 'Bilingual EN + SL';
@@ -322,6 +402,21 @@ export default {
             })
           ).json();
           if (!result.success) throw new Error(result.error || 'Could not start a game');
+          if (
+            (this.setup.language === 'english' || this.setup.language === 'bilingual') &&
+            this.availableEnglishIds.some((id) => this.englishDicts[id])
+          ) {
+            const dicts = {
+              ...(result.gameState?.dictionaries || {}),
+              ...Object.fromEntries(ENGLISH_IDS.map((id) => [id, Boolean(this.englishDicts[id])])),
+              slovenian: this.setup.language === 'bilingual',
+            };
+            await fetch('/api/action', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'update-dictionary', dictionaries: dicts }),
+            });
+          }
           this.playerCount = this.setup.playerCount;
         }
         if (transport === 'relay') {

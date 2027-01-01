@@ -14,6 +14,14 @@
       <router-link v-if="action" :to="action.to" class="conn-link" data-testid="conn-action">{{
         action.label
       }}</router-link>
+      <router-link
+        v-if="showSettings"
+        to="/words"
+        class="conn-link"
+        data-testid="conn-settings"
+      >
+        Settings
+      </router-link>
     </div>
   </div>
 </template>
@@ -33,6 +41,9 @@ export default {
     },
     showResync() {
       return this.isRelay;
+    },
+    showSettings() {
+      return net.role === 'host';
     },
     connected() {
       return Object.values(net.seats).filter((s) => s === 'open').length;
