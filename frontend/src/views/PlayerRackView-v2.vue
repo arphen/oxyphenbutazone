@@ -1427,8 +1427,9 @@ export default {
 .tiles {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 5px;
+  width: 100%;
   padding: 4px 0;
 }
 
@@ -1437,9 +1438,12 @@ export default {
    letter already names it, so the face stays quiet. */
 .tile {
   position: relative;
-  flex: 0 1 54px;
-  min-width: 48px;
-  height: 56px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 64px;
+  aspect-ratio: 7 / 8;
+  max-height: 68px;
+  box-sizing: border-box;
   background: linear-gradient(135deg, var(--tile-face-hi, #fff), var(--tile-face-lo, #e9e6da));
   border-radius: 8px;
   display: flex;

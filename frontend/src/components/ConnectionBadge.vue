@@ -1,18 +1,20 @@
 <template>
-  <div v-if="visible" class="conn-badge" data-testid="conn-badge" :class="tone" role="status">
-    <span>{{ text }}</span>
-    <button
-      v-if="showResync"
-      type="button"
-      class="conn-link conn-btn"
-      data-testid="conn-resync"
-      @click="resync"
-    >
-      Sync
-    </button>
-    <router-link v-if="action" :to="action.to" class="conn-link" data-testid="conn-action">{{
-      action.label
-    }}</router-link>
+  <div v-if="visible" class="conn-bar">
+    <div class="conn-badge" data-testid="conn-badge" :class="tone" role="status">
+      <span>{{ text }}</span>
+      <button
+        v-if="showResync"
+        type="button"
+        class="conn-link conn-btn"
+        data-testid="conn-resync"
+        @click="resync"
+      >
+        Sync
+      </button>
+      <router-link v-if="action" :to="action.to" class="conn-link" data-testid="conn-action">{{
+        action.label
+      }}</router-link>
+    </div>
   </div>
 </template>
 
@@ -82,37 +84,45 @@ export default {
 </script>
 
 <style scoped>
-.conn-badge {
-  position: fixed;
-  top: max(8px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
+.conn-bar {
+  position: sticky;
+  top: 0;
   z-index: 2000;
   display: flex;
-  gap: 10px;
+  justify-content: center;
+  padding: max(6px, env(safe-area-inset-top)) 10px 4px;
+  background: var(--surface-0);
+}
+.conn-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
   align-items: center;
-  padding: 6px 14px;
+  max-width: 100%;
+  padding: 5px 12px;
   border-radius: var(--radius-pill, 999px);
-  font-size: 13px;
-  color: var(--ink, #fff);
-  /* Matte: a 13px status pill spends no blur from the budget (R10). */
-  background: var(--surface-3, rgba(15, 23, 42, 0.92));
-  border: 1px solid var(--glass-edge, rgba(255, 255, 255, 0.2));
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ink);
+  /* Matte: a status pill spends no blur from the budget (R10). */
+  background: var(--surface-3);
+  border: 1px solid var(--glass-edge);
   box-shadow:
     inset 0 1px 0 var(--surface-glint, transparent),
     var(--shadow-sm, none);
 }
 .conn-badge.ok {
-  border-color: var(--success-edge, #22c55e);
+  border-color: var(--success-edge);
 }
 .conn-badge.wait {
-  border-color: var(--warn-edge, #f59e0b);
+  border-color: var(--warn-edge);
 }
 .conn-badge.bad {
-  border-color: var(--danger-edge, #ef4444);
+  border-color: var(--danger-edge);
 }
 .conn-link {
-  color: var(--accent, #93c5fd);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
