@@ -58,20 +58,25 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
+      // Network-first for HTML navigations so phones pick up new deploys on the first reload when online,
+      // while still booting immediately from cache when offline.
+      if (request.mode === 'navigate') {
+        try {
+          const fresh = await fetch(request);
+          if (fresh.ok && fresh.type === 'basic') cache.put('./index.html', fresh.clone());
+          return fresh;
+        } catch {
+          const shell = (await cache.match('./index.html')) || (await cache.match('./'));
+          if (shell) return shell;
+          throw new Error('Offline and no cached shell');
+        }
+      }
       // ignoreSearch: ?debug / ?mode=... must not miss the cached copy
       const cached = await cache.match(request, { ignoreSearch: true });
       if (cached) return request.headers.has('range') ? rangeResponse(request, cached) : cached;
-      try {
-        const response = await fetch(request);
-        if (response.ok && response.type === 'basic' && !request.headers.has('range')) cache.put(request, response.clone());
-        return response;
-      } catch (error) {
-        if (request.mode === 'navigate') {
-          const shell = (await cache.match('./index.html')) || (await cache.match('./'));
-          if (shell) return shell;
-        }
-        throw error;
-      }
+      const response = await fetch(request);
+      if (response.ok && response.type === 'basic' && !request.headers.has('range')) cache.put(request, response.clone());
+      return response;
     })()
   );
 });

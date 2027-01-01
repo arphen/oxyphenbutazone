@@ -99,7 +99,8 @@ export default {
         this.stop();
         this.$emit('scan', code);
       } else {
-        this.notice = 'That QR is not a game code. Try the other one.';
+        const preview = String(found.data).replace(/\s+/g, ' ').slice(0, 48);
+        this.notice = `That QR is not a game code (read: "${preview}"). Try the other one.`;
       }
     },
     stop() {

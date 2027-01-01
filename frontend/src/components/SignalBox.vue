@@ -3,6 +3,7 @@
     <p v-if="label" class="signal-label">{{ label }}</p>
     <div class="signal-qr" v-if="qrValue">
       <QRCodeVue3
+        :key="qrValue"
         :value="qrValue"
         :width="260"
         :height="260"

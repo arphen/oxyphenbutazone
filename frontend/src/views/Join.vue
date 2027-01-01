@@ -66,6 +66,9 @@
         >
           Enter room
         </button>
+        <button class="secondary" data-testid="join-relay-scan-btn" @click="scanning = true">
+          Scan room QR
+        </button>
         <p v-if="relayError" class="error" data-testid="join-relay-error">{{ relayError }}</p>
       </section>
 
